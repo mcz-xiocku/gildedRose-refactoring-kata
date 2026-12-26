@@ -10,12 +10,26 @@ export class Item {
   }
 }
 
+const AGED_BRIE = 'Aged Brie';
+const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
+const SULFURAS = 'Sulfuras, Hand of Ragnaros';
+
 const MIN_QUALITY = 0;
 const MAX_QUALITY = 50;
 
 // Backstage passes: the highest sellIn at which the daily gain is 2, then 3.
 const BACKSTAGE_GAIN_2_MAX_SELL_IN = 10;
 const BACKSTAGE_GAIN_3_MAX_SELL_IN = 5;
+
+type Category = 'normal' | 'agedBrie' | 'backstagePasses' | 'sulfuras';
+
+// The only place that knows how to recognise an item. Names are matched exactly.
+function categoryOf(name: string): Category {
+  if (name === AGED_BRIE) return 'agedBrie';
+  if (name === BACKSTAGE_PASSES) return 'backstagePasses';
+  if (name === SULFURAS) return 'sulfuras';
+  return 'normal';
+}
 
 // Every rule that changes sellIn reads it first, as it is at the start of the day, and
 // decreases it last. Read that way, a sellIn of 0 means that the sell-by date has passed.
@@ -62,6 +76,18 @@ function updateBackstagePasses(item: Item): void {
   item.sellIn -= 1;
 }
 
+function leaveUnchanged(): void {
+  // Sulfuras never has to be sold and never changes.
+}
+
+// Record<Category, ...> makes the compiler reject a category that has no rule.
+const UPDATE_BY_CATEGORY: Record<Category, (item: Item) => void> = {
+  normal: updateNormalItem,
+  agedBrie: updateAgedBrie,
+  backstagePasses: updateBackstagePasses,
+  sulfuras: leaveUnchanged,
+};
+
 export class GildedRose {
   items: Array<Item>;
 
@@ -71,15 +97,7 @@ export class GildedRose {
 
   updateQuality() {
     for (const item of this.items) {
-      if (item.name == 'Aged Brie') {
-        updateAgedBrie(item);
-      } else if (item.name == 'Backstage passes to a TAFKAL80ETC concert') {
-        updateBackstagePasses(item);
-      } else if (item.name == 'Sulfuras, Hand of Ragnaros') {
-        // Sulfuras never changes.
-      } else {
-        updateNormalItem(item);
-      }
+      UPDATE_BY_CATEGORY[categoryOf(item.name)](item);
     }
 
     return this.items;
