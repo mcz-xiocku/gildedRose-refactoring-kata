@@ -13,6 +13,7 @@ export class Item {
 const AGED_BRIE = 'Aged Brie';
 const BACKSTAGE_PASSES = 'Backstage passes to a TAFKAL80ETC concert';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
+const CONJURED_PREFIX = 'Conjured';
 
 const MIN_QUALITY = 0;
 const MAX_QUALITY = 50;
@@ -21,13 +22,15 @@ const MAX_QUALITY = 50;
 const BACKSTAGE_GAIN_2_MAX_SELL_IN = 10;
 const BACKSTAGE_GAIN_3_MAX_SELL_IN = 5;
 
-type Category = 'normal' | 'agedBrie' | 'backstagePasses' | 'sulfuras';
+type Category = 'normal' | 'conjured' | 'agedBrie' | 'backstagePasses' | 'sulfuras';
 
-// The only place that knows how to recognise an item. Names are matched exactly.
+// The only place that knows how to recognise an item. Special names are matched exactly;
+// a Conjured item is any item whose name starts with the prefix, which is case-sensitive.
 function categoryOf(name: string): Category {
   if (name === AGED_BRIE) return 'agedBrie';
   if (name === BACKSTAGE_PASSES) return 'backstagePasses';
   if (name === SULFURAS) return 'sulfuras';
+  if (name.startsWith(CONJURED_PREFIX)) return 'conjured';
   return 'normal';
 }
 
@@ -51,8 +54,18 @@ function decreaseQualityDownToMin(item: Item, amount: number): void {
   }
 }
 
+function normalDailyLoss(item: Item): number {
+  return sellByDateHasPassed(item) ? 2 : 1;
+}
+
 function updateNormalItem(item: Item): void {
-  decreaseQualityDownToMin(item, sellByDateHasPassed(item) ? 2 : 1);
+  decreaseQualityDownToMin(item, normalDailyLoss(item));
+  item.sellIn -= 1;
+}
+
+// Requirements: "Conjured" items degrade in Quality twice as fast as normal items.
+function updateConjuredItem(item: Item): void {
+  decreaseQualityDownToMin(item, 2 * normalDailyLoss(item));
   item.sellIn -= 1;
 }
 
@@ -83,6 +96,7 @@ function leaveUnchanged(): void {
 // Record<Category, ...> makes the compiler reject a category that has no rule.
 const UPDATE_BY_CATEGORY: Record<Category, (item: Item) => void> = {
   normal: updateNormalItem,
+  conjured: updateConjuredItem,
   agedBrie: updateAgedBrie,
   backstagePasses: updateBackstagePasses,
   sulfuras: leaveUnchanged,
