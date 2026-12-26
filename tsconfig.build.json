@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "include": [
+    "app",
+    "test/golden-master-text-test.ts"
+  ]
+}

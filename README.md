@@ -17,15 +17,14 @@ npm test
 ```
 
 
-## Run the TextTest fixture from the Command-Line
-
-_You may need to install `ts-node`_
+## Compile to `dist/`
 
 ```sh
-npx ts-node test/golden-master-text-test.ts
+npm run build
 ```
 
-Or with number of days as args:
+## Run the 30-day simulation
+
 ```sh
-npx ts-node test/golden-master-text-test.ts 10
+npm start
 ```
