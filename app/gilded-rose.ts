@@ -10,48 +10,56 @@ export class Item {
   }
 }
 
-function updateNormalItem(item: Item): void {
-  if (item.quality > 0) {
-    item.quality = item.quality - 1
-  }
-  item.sellIn = item.sellIn - 1;
-  if (item.sellIn < 0) {
-    if (item.quality > 0) {
-      item.quality = item.quality - 1
-    }
+const MIN_QUALITY = 0;
+const MAX_QUALITY = 50;
+
+// Backstage passes: the highest sellIn at which the daily gain is 2, then 3.
+const BACKSTAGE_GAIN_2_MAX_SELL_IN = 10;
+const BACKSTAGE_GAIN_3_MAX_SELL_IN = 5;
+
+// Every rule that changes sellIn reads it first, as it is at the start of the day, and
+// decreases it last. Read that way, a sellIn of 0 means that the sell-by date has passed.
+function sellByDateHasPassed(item: Item): boolean {
+  return item.sellIn <= 0;
+}
+
+// A quality that is already above the maximum is left as it is, not brought back to it.
+function increaseQualityUpToMax(item: Item, amount: number): void {
+  if (item.quality < MAX_QUALITY) {
+    item.quality = Math.min(MAX_QUALITY, item.quality + amount);
   }
 }
 
+// A quality that is already below the minimum is left as it is, not brought back to it.
+function decreaseQualityDownToMin(item: Item, amount: number): void {
+  if (item.quality > MIN_QUALITY) {
+    item.quality = Math.max(MIN_QUALITY, item.quality - amount);
+  }
+}
+
+function updateNormalItem(item: Item): void {
+  decreaseQualityDownToMin(item, sellByDateHasPassed(item) ? 2 : 1);
+  item.sellIn -= 1;
+}
+
+// Not in the requirements: the gain doubles once the date has passed.
+// Legacy behaviour, kept on purpose.
 function updateAgedBrie(item: Item): void {
-  if (item.quality < 50) {
-    item.quality = item.quality + 1
-  }
-  item.sellIn = item.sellIn - 1;
-  if (item.sellIn < 0) {
-    if (item.quality < 50) {
-      item.quality = item.quality + 1
-    }
-  }
+  increaseQualityUpToMax(item, sellByDateHasPassed(item) ? 2 : 1);
+  item.sellIn -= 1;
 }
 
 function updateBackstagePasses(item: Item): void {
-  if (item.quality < 50) {
-    item.quality = item.quality + 1
-    if (item.sellIn < 11) {
-      if (item.quality < 50) {
-        item.quality = item.quality + 1
-      }
-    }
-    if (item.sellIn < 6) {
-      if (item.quality < 50) {
-        item.quality = item.quality + 1
-      }
-    }
+  if (sellByDateHasPassed(item)) {
+    item.quality = MIN_QUALITY;
+  } else if (item.sellIn <= BACKSTAGE_GAIN_3_MAX_SELL_IN) {
+    increaseQualityUpToMax(item, 3);
+  } else if (item.sellIn <= BACKSTAGE_GAIN_2_MAX_SELL_IN) {
+    increaseQualityUpToMax(item, 2);
+  } else {
+    increaseQualityUpToMax(item, 1);
   }
-  item.sellIn = item.sellIn - 1;
-  if (item.sellIn < 0) {
-    item.quality = item.quality - item.quality
-  }
+  item.sellIn -= 1;
 }
 
 export class GildedRose {
