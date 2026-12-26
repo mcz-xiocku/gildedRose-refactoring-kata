@@ -1,13 +1,12 @@
-import { Item, GildedRose } from '@/gilded-rose';
-
 /**
- * This unit test uses [Jest Snapshot](https://goo.gl/fbAQLP).
- * 
- * There are two test cases here with different styles:
- * <li>"foo" is more similar to the unit test from the 'Java' version
- * <li>"thirtyDays" is more similar to the TextTest from the 'Java' version
+ * This test uses [Jest Snapshot](https://goo.gl/fbAQLP).
  *
- * I suggest choosing one style to develop and deleting the other.
+ * It runs the kata's 30-day simulation (test/golden-master-text-test.ts)
+ * and compares what it prints with the stored snapshot.
+ *
+ * The kata offered a second style, "foo", a snapshot of a single item, and
+ * suggested keeping only one. The unit tests in gilded-rose.spec.ts cover
+ * single items, so "thirtyDays" is the one kept here.
  */
 
 describe('Gilded Rose Approval', () => {
@@ -35,13 +34,6 @@ describe('Gilded Rose Approval', () => {
     // reset original console.log
     console.log = originalConsoleLog;
     process.argv = originalProcessArgv;
-  });
-
-  it('should foo', () => {
-    const gildedRose = new GildedRose([new Item('foo', 0, 0)]);
-    const items = gildedRose.updateQuality();
-  
-    expect(items).toMatchSnapshot();
   });
 
   it('should thirtyDays', () => {
