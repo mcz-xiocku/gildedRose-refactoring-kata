@@ -12,6 +12,7 @@ const NORMAL = 'Elixir of the Mongoose';
 const AGED_BRIE = 'Aged Brie';
 const SULFURAS = 'Sulfuras, Hand of Ragnaros';
 const BACKSTAGE = 'Backstage passes to a TAFKAL80ETC concert';
+const CONJURED = 'Conjured Mana Cake';
 
 type Row = [label: string, sellIn: number, quality: number, newSellIn: number, newQuality: number];
 const TITLE = '%s: (%i, %i) -> (%i, %i)';
@@ -80,6 +81,51 @@ describe('Gilded Rose', () => {
       ['never have a quality above 50', 5, 50, 4, 50],
     ])(TITLE, (_rule, sellIn, quality, newSellIn, newQuality) => {
       expect(afterOneDay(BACKSTAGE, sellIn, quality)).toEqual([newSellIn, newQuality]);
+    });
+  });
+
+  /**
+   * "Conjured items degrade in Quality twice as fast as normal items":
+   * the normal rule with both amounts doubled.
+   */
+  describe('Conjured item', () => {
+    it.each<Row>([
+      ['loses 2 quality per day before the sell-by date', 3, 6, 2, 4],
+      ['loses 2 quality per day before the sell-by date', 1, 6, 0, 4],
+      ['loses 2 quality per day before the sell-by date', 5, 2, 4, 0],
+      ['loses 4 quality per day once the sell-by date has passed', 0, 6, -1, 2],
+      ['loses 4 quality per day once the sell-by date has passed', -1, 6, -2, 2],
+      ['loses 4 quality per day once the sell-by date has passed', 0, 4, -1, 0],
+      ['never has a negative quality', 5, 1, 4, 0],
+      ['never has a negative quality', 5, 0, 4, 0],
+      ['never has a negative quality', 0, 3, -1, 0],
+      ['never has a negative quality', 0, 1, -1, 0],
+      ['never has a negative quality', 0, 0, -1, 0],
+      ['is not clamped when its quality is outside 0..50', 5, -5, 4, -5],
+      ['is not clamped when its quality is outside 0..50', 5, 60, 4, 58],
+    ])(TITLE, (_rule, sellIn, quality, newSellIn, newQuality) => {
+      expect(afterOneDay(CONJURED, sellIn, quality)).toEqual([newSellIn, newQuality]);
+    });
+
+    describe('is any item whose name starts with "Conjured"', () => {
+      it.each<Row>([
+        ['Conjured', 3, 6, 2, 4],
+        ['ConjuredManaCake', 3, 6, 2, 4],
+        // Special names are matched on the whole name: this is not an Aged Brie.
+        ['Conjured Aged Brie', 3, 6, 2, 4],
+      ])(TITLE, (name, sellIn, quality, newSellIn, newQuality) => {
+        expect(afterOneDay(name, sellIn, quality)).toEqual([newSellIn, newQuality]);
+      });
+    });
+
+    describe('the prefix is matched literally, so these are normal items', () => {
+      it.each<Row>([
+        ['conjured mana cake', 3, 6, 2, 5],
+        ['Mana Cake, Conjured', 3, 6, 2, 5],
+        [' Conjured Mana Cake', 3, 6, 2, 5],
+      ])(TITLE, (name, sellIn, quality, newSellIn, newQuality) => {
+        expect(afterOneDay(name, sellIn, quality)).toEqual([newSellIn, newQuality]);
+      });
     });
   });
 
